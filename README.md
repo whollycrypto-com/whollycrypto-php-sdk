@@ -12,12 +12,23 @@ The official PHP client for your **self-hosted Wholly Crypto merchant API**.
 Create invoices, check payments, manage accepted assets and verify IPN/webhooks.
 
 PHP **7.4+**, cURL and JSON. No framework or third-party runtime packages.
-SDK **2.6.0** targets API **v1**, tested against merchant **7.4.0**.
+SDK **2.7.0** targets API **v1**, tested against merchant **8.0.0**.
 The SDK and merchant application have independent version numbers.
 
 PHP 7.4 compatibility is for existing integrations. It [no longer receives PHP security fixes](https://www.php.net/eol.php);
 use a supported PHP 8 release for new deployments.
 
+
+## Marketplace · merchant 8.0.0+
+
+Use the separate `MarketplaceClient` and a project-scoped `wc_marketplace_...` key
+for vendors, split invoices, protected balances, payout plans and signed events.
+BTC and supported EVM assets only. Keep spending keys on a trusted backend, never
+in customer JavaScript or a shipped mobile app. Writes require a saved retry key;
+preparing a payout does not authorize sending it.
+
+[Setup and safety](docs/marketplace-api.md) · [Invoice and payout example](examples/marketplace.php) ·
+[Signed event receiver](examples/marketplace-webhook.php) · [All endpoints](https://www.whollycrypto.com/api/#marketplace)
 ## Install
 
 ### With Composer
@@ -37,7 +48,7 @@ Load it in your application with `require_once __DIR__ . '/vendor/autoload.php';
 
 ### Without Composer (manual download)
 
-1. [Download SDK 2.6.0 as a ZIP](https://github.com/whollycrypto-com/whollycrypto-php-sdk/archive/refs/tags/v2.6.0.zip).
+1. [Download SDK 2.7.0 as a ZIP](https://github.com/whollycrypto-com/whollycrypto-php-sdk/archive/refs/tags/v2.7.0.zip).
 2. Extract it into your application and rename the extracted folder to `whollycrypto-php-sdk`.
    Keep `autoload.php` and the complete `src/` folder together. No `vendor/` folder is needed.
 3. Load the SDK and create the client directly:
