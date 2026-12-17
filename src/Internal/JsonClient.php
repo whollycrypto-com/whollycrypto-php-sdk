@@ -57,7 +57,7 @@ final class JsonClient
     public function request(string $method, string $path, array $query = [], ?array $data = null, ?string $idempotencyKey = null, bool $authenticated = true, ?string $ifMatch = null): array
     {
         $this->lastResponse = null;
-        if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH'], true)) {
+        if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) {
             throw new \InvalidArgumentException('Unsupported HTTP method.');
         }
         $headers = ['Accept' => 'application/json', 'User-Agent' => 'WhollyCrypto-PHP/' . Client::VERSION, 'Expect' => ''];

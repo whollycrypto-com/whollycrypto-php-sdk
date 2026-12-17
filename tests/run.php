@@ -89,6 +89,24 @@ function invokeEndpoint(Client $client, string $id, ?array $body): array
         case 'update-store-confirmation-policy': return $client->updateStoreConfirmationPolicy(PROJECT, STORE, ASSET, $body);
         case 'list-project-wallets': return $client->listProjectWallets(PROJECT);
         case 'create-invoice': return $client->createInvoice(PROJECT, STORE, $body, 'persistent-order-1042');
+        case 'list-transfers': return $client->listTransfers(PROJECT);
+        case 'prepare-transfer': return $client->prepareTransfer(PROJECT, $body, 'workspace-001');
+        case 'get-transfer': return $client->getTransfer(PROJECT, INVOICE);
+        case 'approve-transfer': return $client->approveTransfer(PROJECT, INVOICE, $body, 'workspace-001');
+        case 'cancel-transfer': return $client->cancelTransfer(PROJECT, INVOICE, 'workspace-001');
+        case 'transfer-activity': return $client->transferActivity(PROJECT);
+        case 'get-activity-intent': return $client->getActivityIntent(PROJECT, INVOICE);
+        case 'list-sweeps': return $client->listSweeps(PROJECT);
+        case 'get-sweep': return $client->getSweep(PROJECT, ASSET);
+        case 'save-sweep': return $client->saveSweep(PROJECT, ASSET, $body, '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"');
+        case 'check-sweep-gas': return $client->checkSweepGas(PROJECT, ASSET, $body);
+        case 'list-addresses': return $client->listAddresses();
+        case 'create-address': return $client->createAddress($body, 'workspace-001');
+        case 'get-address': return $client->getAddress(INVOICE);
+        case 'update-address': return $client->updateAddress(INVOICE, $body, '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"');
+        case 'delete-address': return $client->deleteAddress(INVOICE, '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"');
+        case 'address-balances': return $client->addressBalances(INVOICE);
+        case 'refresh-address': return $client->refreshAddress(INVOICE);
         case 'list-projects': return $client->listProjects();
         case 'list-stores': return $client->listStores(PROJECT);
         case 'get-capabilities': return $client->getCapabilities();
@@ -287,9 +305,9 @@ $tests['conditional workspace and asset writes preserve the quoted ETag'] = stat
     throws(static fn() => $client->updateProject(PROJECT, ['enabled' => false], 'invalid'), InvalidArgumentException::class);
 };
 
-$tests['all 32 public merchant endpoints, methods, bodies, auth and response envelopes'] = static function (): void {
+$tests['all 50 public merchant endpoints, methods, bodies, auth and response envelopes'] = static function (): void {
     $catalog = json_decode(file_get_contents(__DIR__ . '/fixtures/api-v1.json'), true, 512, JSON_THROW_ON_ERROR);
-    same(32, count($catalog['endpoints']));
+    same(50, count($catalog['endpoints']));
     foreach ($catalog['endpoints'] as $endpoint) {
         $transport = new FakeTransport([reply($endpoint['response'])]);
         $client = new Client('https://api.example.test/', TOKEN, null, $transport);
@@ -298,7 +316,7 @@ $tests['all 32 public merchant endpoints, methods, bodies, auth and response env
         same(1, count($transport->requests));
         $request = $transport->requests[0];
         same($endpoint['method'], $request->method);
-        $path = strtr($endpoint['path'], ['{project_id}' => PROJECT, '{store_id}' => STORE, '{invoice_id}' => INVOICE, '{asset_id}' => ASSET, '{delivery_id}' => INVOICE]);
+        $path = strtr($endpoint['path'], ['{project_id}' => PROJECT, '{store_id}' => STORE, '{invoice_id}' => INVOICE, '{asset_id}' => ASSET, '{delivery_id}' => INVOICE, '{entry_id}' => INVOICE, '{transfer_id}' => INVOICE, '{intent_id}' => INVOICE]);
         same($path, parse_url($request->url, PHP_URL_PATH), $endpoint['id'] . ' path');
         same($endpoint['access'] === 'public' ? null : 'Bearer ' . TOKEN, $request->headers()['Authorization'] ?? null);
         if ($endpoint['body'] === null) {
@@ -307,7 +325,10 @@ $tests['all 32 public merchant endpoints, methods, bodies, auth and response env
             same('application/json', $request->headers()['Content-Type']);
             check(json_decode($request->body(), true, 512, JSON_THROW_ON_ERROR) == $endpoint['body']);
         }
-        same($endpoint['id'] === 'create-invoice' ? 'persistent-order-1042' : (in_array($endpoint['id'], ['create-project','create-store','cancel-invoice','resend-delivery'], true) ? 'workspace-001' : null), $request->headers()['Idempotency-Key'] ?? null);
+        if (in_array($endpoint['id'], ['save-sweep', 'update-address', 'delete-address'], true)) {
+            same('"' . str_repeat('a', 64) . '"', $request->headers()['If-Match'] ?? null);
+        }
+        same($endpoint['id'] === 'create-invoice' ? 'persistent-order-1042' : (in_array($endpoint['id'], ['create-project','create-store','cancel-invoice','resend-delivery','prepare-transfer','approve-transfer','cancel-transfer','create-address'], true) ? 'workspace-001' : null), $request->headers()['Idempotency-Key'] ?? null);
     }
 };
 

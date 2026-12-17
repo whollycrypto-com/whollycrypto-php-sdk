@@ -59,6 +59,96 @@ final class Client
         return $this->http->request('POST', $this->storePath($projectId, $storeId) . '/invoices', [], $invoice, $idempotencyKey);
     }
 
+    public function listTransfers(string $projectId, array $filters = []): array
+    {
+        return $this->http->request('GET', $this->projectPath($projectId) . '/treasury/transfers', $filters);
+    }
+
+    public function prepareTransfer(string $projectId, array $payload, string $idempotencyKey): array
+    {
+        return $this->http->request('POST', $this->projectPath($projectId) . '/treasury/transfers', [], $payload, $idempotencyKey);
+    }
+
+    public function getTransfer(string $projectId, string $transferId): array
+    {
+        return $this->http->request('GET', $this->projectPath($projectId) . '/treasury/transfers/' . Validation::uuid($transferId));
+    }
+
+    public function approveTransfer(string $projectId, string $transferId, array $payload, string $idempotencyKey): array
+    {
+        return $this->http->request('POST', $this->projectPath($projectId) . '/treasury/transfers/' . Validation::uuid($transferId) . '/approve', [], $payload, $idempotencyKey);
+    }
+
+    public function cancelTransfer(string $projectId, string $transferId, string $idempotencyKey): array
+    {
+        return $this->http->request('POST', $this->projectPath($projectId) . '/treasury/transfers/' . Validation::uuid($transferId) . '/cancel', [], [], $idempotencyKey);
+    }
+
+    public function transferActivity(string $projectId, array $filters = []): array
+    {
+        return $this->http->request('GET', $this->projectPath($projectId) . '/treasury/activity', $filters);
+    }
+
+    public function getActivityIntent(string $projectId, string $intentId): array
+    {
+        return $this->http->request('GET', $this->projectPath($projectId) . '/treasury/activity/' . Validation::uuid($intentId));
+    }
+
+    public function listSweeps(string $projectId): array
+    {
+        return $this->http->request('GET', $this->projectPath($projectId) . '/treasury/sweeps');
+    }
+
+    public function getSweep(string $projectId, string $assetId): array
+    {
+        return $this->http->request('GET', $this->projectPath($projectId) . '/treasury/sweeps/' . Validation::uuid($assetId));
+    }
+
+    public function saveSweep(string $projectId, string $assetId, array $payload, string $ifMatch): array
+    {
+        return $this->http->request('PUT', $this->projectPath($projectId) . '/treasury/sweeps/' . Validation::uuid($assetId), [], $payload, null, true, $ifMatch);
+    }
+
+    public function checkSweepGas(string $projectId, string $assetId, array $payload): array
+    {
+        return $this->http->request('POST', $this->projectPath($projectId) . '/treasury/sweeps/' . Validation::uuid($assetId) . '/gas-check', [], $payload);
+    }
+
+    public function listAddresses(array $filters = []): array
+    {
+        return $this->http->request('GET', '/v1/address-book', $filters);
+    }
+
+    public function createAddress(array $payload, string $idempotencyKey): array
+    {
+        return $this->http->request('POST', '/v1/address-book', [], $payload, $idempotencyKey);
+    }
+
+    public function getAddress(string $entryId): array
+    {
+        return $this->http->request('GET', '/v1/address-book/' . Validation::uuid($entryId));
+    }
+
+    public function updateAddress(string $entryId, array $payload, string $ifMatch): array
+    {
+        return $this->http->request('PUT', '/v1/address-book/' . Validation::uuid($entryId), [], $payload, null, true, $ifMatch);
+    }
+
+    public function deleteAddress(string $entryId, string $ifMatch): array
+    {
+        return $this->http->request('DELETE', '/v1/address-book/' . Validation::uuid($entryId), [], null, null, true, $ifMatch);
+    }
+
+    public function addressBalances(string $entryId, array $filters = []): array
+    {
+        return $this->http->request('GET', '/v1/address-book/' . Validation::uuid($entryId) . '/balances', $filters);
+    }
+
+    public function refreshAddress(string $entryId): array
+    {
+        return $this->http->request('POST', '/v1/address-book/' . Validation::uuid($entryId) . '/refresh', [], []);
+    }
+
     public function listProjects(array $filters = []): array
     {
         return $this->http->request('GET', '/v1/projects', $filters);
