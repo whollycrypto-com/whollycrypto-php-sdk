@@ -54,10 +54,10 @@ final class JsonClient
         return $this->lastResponse;
     }
 
-    public function request(string $method, string $path, array $query = [], ?array $data = null, ?string $idempotencyKey = null, bool $authenticated = true): array
+    public function request(string $method, string $path, array $query = [], ?array $data = null, ?string $idempotencyKey = null, bool $authenticated = true, ?string $ifMatch = null): array
     {
         $this->lastResponse = null;
-        if (!in_array($method, ['GET', 'POST', 'PUT'], true)) {
+        if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH'], true)) {
             throw new \InvalidArgumentException('Unsupported HTTP method.');
         }
         $headers = ['Accept' => 'application/json', 'User-Agent' => 'WhollyCrypto-PHP/' . Client::VERSION, 'Expect' => ''];
@@ -66,6 +66,12 @@ final class JsonClient
                 throw new \LogicException('This client has no merchant API credential.');
             }
             $headers['Authorization'] = 'Bearer ' . $this->token;
+        }
+        if ($ifMatch !== null) {
+            if (!preg_match('/\A"[a-f0-9]{64}"\z/D', $ifMatch)) {
+                throw new \InvalidArgumentException('Use the quoted ETag from the latest settings response.');
+            }
+            $headers['If-Match'] = $ifMatch;
         }
         if ($idempotencyKey !== null) {
             if (!preg_match('/\A[\x21-\x7e]{1,128}\z/D', $idempotencyKey)) {

@@ -232,6 +232,8 @@ for deterministic request bytes; list order and decimal strings are preserved.
 
 ## All merchant API methods
 
+See [merchant workspace discovery and edits](examples/workspace.md) for Wholly Crypto 9.4.3 and later. Read-only keys can list assigned projects and their stores without MCP. Workspace administration requires a separate grant.
+
 Merchant 5.6.0 adds these name-visibility controls. They affect the checkout header,
 not identity fields in JSON. In **Store → Basic → Store domains**, choose preferred
 checkout and API hosts. Links use this store, then its default store, then the
@@ -423,7 +425,7 @@ composer test
 php tests/run.php --manual-autoload
 ```
 
-Tests cover all 18 merchant endpoints, mocked responses, exact JSON/amounts,
+Tests cover all 32 merchant endpoints, mocked responses, exact JSON/amounts,
 idempotency, signatures, pagination and a real loopback cURL fixture. They never
 create live invoices or move funds. Development tests additionally need OpenSSL
 CLI/PHP and PDO SQLite for the TLS and durable callback examples. Plain HTTP is only available with

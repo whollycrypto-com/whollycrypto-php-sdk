@@ -59,6 +59,76 @@ final class Client
         return $this->http->request('POST', $this->storePath($projectId, $storeId) . '/invoices', [], $invoice, $idempotencyKey);
     }
 
+    public function listProjects(array $filters = []): array
+    {
+        return $this->http->request('GET', '/v1/projects', $filters);
+    }
+
+    public function listStores(string $projectId, array $filters = []): array
+    {
+        return $this->http->request('GET', $this->projectPath($projectId) . '/stores', $filters);
+    }
+
+    public function getCapabilities(): array
+    {
+        return $this->http->request('GET', '/v1/capabilities');
+    }
+
+    public function getProject(string $projectId): array
+    {
+        return $this->http->request('GET', $this->projectPath($projectId));
+    }
+
+    public function createProject(array $settings, string $idempotencyKey): array
+    {
+        return $this->http->request('POST', '/v1/projects', [], $settings, $idempotencyKey);
+    }
+
+    public function updateProject(string $projectId, array $settings, ?string $ifMatch = null): array
+    {
+        return $this->http->request('PATCH', $this->projectPath($projectId), [], $settings, null, true, $ifMatch);
+    }
+
+    public function getStore(string $projectId, string $storeId): array
+    {
+        return $this->http->request('GET', $this->storePath($projectId, $storeId));
+    }
+
+    public function createStore(string $projectId, array $settings, string $idempotencyKey): array
+    {
+        return $this->http->request('POST', $this->projectPath($projectId) . '/stores', [], $settings, $idempotencyKey);
+    }
+
+    public function updateStore(string $projectId, string $storeId, array $settings, ?string $ifMatch = null): array
+    {
+        return $this->http->request('PATCH', $this->storePath($projectId, $storeId), [], $settings, null, true, $ifMatch);
+    }
+
+    public function getOverview(string $projectId, array $filters): array
+    {
+        return $this->http->request('GET', $this->projectPath($projectId) . '/reports/overview', $filters);
+    }
+
+    public function listProjectPayments(string $projectId, array $filters = []): array
+    {
+        return $this->http->request('GET', $this->projectPath($projectId) . '/payments', $filters);
+    }
+
+    public function cancelInvoice(string $projectId, string $invoiceId, string $idempotencyKey): array
+    {
+        return $this->http->request('POST', $this->projectPath($projectId) . '/invoices/' . Validation::uuid($invoiceId) . '/cancel', [], [], $idempotencyKey);
+    }
+
+    public function listDeliveries(string $projectId, string $storeId, array $filters = []): array
+    {
+        return $this->http->request('GET', $this->storePath($projectId, $storeId) . '/deliveries', $filters);
+    }
+
+    public function resendDelivery(string $projectId, string $storeId, string $deliveryId, string $idempotencyKey): array
+    {
+        return $this->http->request('POST', $this->storePath($projectId, $storeId) . '/deliveries/' . Validation::uuid($deliveryId) . '/resend', [], [], $idempotencyKey);
+    }
+
     /** Filters: store_id, status, search, limit (1–100), offset (0–1,000,000). */
     public function listInvoices(string $projectId, array $filters = []): array
     {
@@ -148,17 +218,17 @@ final class Client
     }
 
     /** Replaces the entire accepted on-chain asset list. An empty list removes all. */
-    public function updateStorePaymentAssets(string $projectId, string $storeId, array $assets): array
+    public function updateStorePaymentAssets(string $projectId, string $storeId, array $assets, ?string $ifMatch = null): array
     {
         if (!Compat::isList($assets)) {
             throw new \InvalidArgumentException('assets must be a list of asset_id/display_order objects.');
         }
-        return $this->http->request('PUT', $this->storePath($projectId, $storeId) . '/payment-assets', [], ['assets' => $assets]);
+        return $this->http->request('PUT', $this->storePath($projectId, $storeId) . '/payment-assets', [], ['assets' => $assets], null, true, $ifMatch);
     }
 
-    public function updateStoreConfirmationPolicy(string $projectId, string $storeId, string $assetId, array $policy): array
+    public function updateStoreConfirmationPolicy(string $projectId, string $storeId, string $assetId, array $policy, ?string $ifMatch = null): array
     {
-        return $this->http->request('PUT', $this->storePath($projectId, $storeId) . '/payment-assets/' . Validation::uuid($assetId) . '/confirmation-policy', [], $policy);
+        return $this->http->request('PUT', $this->storePath($projectId, $storeId) . '/payment-assets/' . Validation::uuid($assetId) . '/confirmation-policy', [], $policy, null, true, $ifMatch);
     }
 
     /** Public wallet details and balances only. Never returns keys or recovery phrases. */
