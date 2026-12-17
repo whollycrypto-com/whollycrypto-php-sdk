@@ -14,7 +14,7 @@ use WhollyCrypto\Internal\Validation;
 /** Merchant API client. Methods preserve the API's complete response envelope. */
 final class Client
 {
-    public const VERSION = '2.7.0';
+    public const VERSION = '2.8.0';
     private JsonClient $http;
 
     public function __construct(
@@ -64,19 +64,29 @@ final class Client
         return $this->http->request('GET', $this->projectPath($projectId) . '/treasury/transfers', $filters);
     }
 
-    public function prepareTransfer(string $projectId, array $payload, string $idempotencyKey): array
+    public function previewTransfer(string $projectId, array $payload, string $idempotencyKey): array
     {
+        if ((array_key_exists('mode', $payload) && $payload['mode'] !== 'preview') ||
+            (isset($payload['transfer']['dry_run']) && $payload['transfer']['dry_run'] !== true)) {
+            throw new \InvalidArgumentException('Conflicting transfer mode.');
+        }
+        $payload['mode'] = 'preview';
+        return $this->http->request('POST', $this->projectPath($projectId) . '/treasury/transfers', [], $payload, $idempotencyKey);
+    }
+
+    public function send(string $projectId, array $payload, string $idempotencyKey): array
+    {
+        if ((array_key_exists('mode', $payload) && $payload['mode'] !== 'direct') ||
+            (isset($payload['transfer']['dry_run']) && $payload['transfer']['dry_run'] !== false)) {
+            throw new \InvalidArgumentException('Conflicting transfer mode.');
+        }
+        $payload['mode'] = 'direct';
         return $this->http->request('POST', $this->projectPath($projectId) . '/treasury/transfers', [], $payload, $idempotencyKey);
     }
 
     public function getTransfer(string $projectId, string $transferId): array
     {
         return $this->http->request('GET', $this->projectPath($projectId) . '/treasury/transfers/' . Validation::uuid($transferId));
-    }
-
-    public function approveTransfer(string $projectId, string $transferId, array $payload, string $idempotencyKey): array
-    {
-        return $this->http->request('POST', $this->projectPath($projectId) . '/treasury/transfers/' . Validation::uuid($transferId) . '/approve', [], $payload, $idempotencyKey);
     }
 
     public function cancelTransfer(string $projectId, string $transferId, string $idempotencyKey): array

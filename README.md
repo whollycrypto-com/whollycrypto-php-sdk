@@ -12,7 +12,7 @@ The official PHP client for your **self-hosted Wholly Crypto merchant API**.
 Create invoices, check payments, manage accepted assets and verify IPN/webhooks.
 
 PHP **7.4+**, cURL and JSON. No framework or third-party runtime packages.
-SDK **2.7.0** targets API **v1**, tested against merchant **8.0.0**.
+SDK **2.8.0** targets API **v1**, tested against the merchant **9.4.5** API contract.
 The SDK and merchant application have independent version numbers.
 
 PHP 7.4 compatibility is for existing integrations. It [no longer receives PHP security fixes](https://www.php.net/eol.php);
@@ -48,7 +48,7 @@ Load it in your application with `require_once __DIR__ . '/vendor/autoload.php';
 
 ### Without Composer (manual download)
 
-1. [Download SDK 2.7.0 as a ZIP](https://github.com/whollycrypto-com/whollycrypto-php-sdk/archive/refs/tags/v2.7.0.zip).
+1. [Download SDK 2.8.0 as a ZIP](https://github.com/whollycrypto-com/whollycrypto-php-sdk/archive/refs/tags/v2.8.0.zip).
 2. Extract it into your application and rename the extracted folder to `whollycrypto-php-sdk`.
    Keep `autoload.php` and the complete `src/` folder together. No `vendor/` folder is needed.
 3. Load the SDK and create the client directly:
@@ -232,7 +232,7 @@ for deterministic request bytes; list order and decimal strings are preserved.
 
 ## All merchant API methods
 
-See [Treasury and address book](examples/treasury.md) for a preview-only example and permissions in Wholly Crypto 9.4.4 and later.
+See [Treasury and address book](examples/treasury.md) for a safe fee preview, one-request `send()` and the required spending limits in Wholly Crypto 9.4.5 and later.
 
 See [merchant workspace discovery and edits](examples/workspace.md) for Wholly Crypto 9.4.3 and later. Read-only keys can list assigned projects and their stores without MCP. Workspace administration requires a separate grant.
 

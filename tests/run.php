@@ -90,9 +90,8 @@ function invokeEndpoint(Client $client, string $id, ?array $body): array
         case 'list-project-wallets': return $client->listProjectWallets(PROJECT);
         case 'create-invoice': return $client->createInvoice(PROJECT, STORE, $body, 'persistent-order-1042');
         case 'list-transfers': return $client->listTransfers(PROJECT);
-        case 'prepare-transfer': return $client->prepareTransfer(PROJECT, $body, 'workspace-001');
+        case 'send-transfer': return $client->previewTransfer(PROJECT, $body, 'workspace-001');
         case 'get-transfer': return $client->getTransfer(PROJECT, INVOICE);
-        case 'approve-transfer': return $client->approveTransfer(PROJECT, INVOICE, $body, 'workspace-001');
         case 'cancel-transfer': return $client->cancelTransfer(PROJECT, INVOICE, 'workspace-001');
         case 'transfer-activity': return $client->transferActivity(PROJECT);
         case 'get-activity-intent': return $client->getActivityIntent(PROJECT, INVOICE);
@@ -305,9 +304,21 @@ $tests['conditional workspace and asset writes preserve the quoted ETag'] = stat
     throws(static fn() => $client->updateProject(PROJECT, ['enabled' => false], 'invalid'), InvalidArgumentException::class);
 };
 
-$tests['all 50 public merchant endpoints, methods, bodies, auth and response envelopes'] = static function (): void {
+$tests['one direct request binds the send key and exact fee cap'] = static function (): void {
+    $transport = new FakeTransport([reply(['data' => ['status' => 'queued']])]);
+    $client = new Client('https://api.example.test', TOKEN, null, $transport);
+    $payload = ['transfer' => ['action' => 'sweep'], 'maximum_fee_atomic' => '9007199254740993'];
+    $client->send(PROJECT, $payload, 'single-send');
+    throws(static fn() => $client->send(PROJECT, ['mode'=>'preview'], 'wrong-mode'), InvalidArgumentException::class);
+    same(1, count($transport->requests));
+    $request = $transport->requests[0];
+    same('single-send', $request->headers()['Idempotency-Key']);
+    check(json_decode($request->body(), true, 512, JSON_THROW_ON_ERROR) == $payload + ['mode'=>'direct']);
+};
+
+$tests['all 49 public merchant endpoints, methods, bodies, auth and response envelopes'] = static function (): void {
     $catalog = json_decode(file_get_contents(__DIR__ . '/fixtures/api-v1.json'), true, 512, JSON_THROW_ON_ERROR);
-    same(50, count($catalog['endpoints']));
+    same(49, count($catalog['endpoints']));
     foreach ($catalog['endpoints'] as $endpoint) {
         $transport = new FakeTransport([reply($endpoint['response'])]);
         $client = new Client('https://api.example.test/', TOKEN, null, $transport);
@@ -328,7 +339,7 @@ $tests['all 50 public merchant endpoints, methods, bodies, auth and response env
         if (in_array($endpoint['id'], ['save-sweep', 'update-address', 'delete-address'], true)) {
             same('"' . str_repeat('a', 64) . '"', $request->headers()['If-Match'] ?? null);
         }
-        same($endpoint['id'] === 'create-invoice' ? 'persistent-order-1042' : (in_array($endpoint['id'], ['create-project','create-store','cancel-invoice','resend-delivery','prepare-transfer','approve-transfer','cancel-transfer','create-address'], true) ? 'workspace-001' : null), $request->headers()['Idempotency-Key'] ?? null);
+        same($endpoint['id'] === 'create-invoice' ? 'persistent-order-1042' : (in_array($endpoint['id'], ['create-project','create-store','cancel-invoice','resend-delivery','send-transfer','cancel-transfer','create-address'], true) ? 'workspace-001' : null), $request->headers()['Idempotency-Key'] ?? null);
     }
 };
 
